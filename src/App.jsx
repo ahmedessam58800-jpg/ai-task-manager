@@ -1,121 +1,131 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { useTasks } from './hooks/useTasks'
 import './App.css'
 
+const FILTERS = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'completed', label: 'Completed' },
+]
+
 function App() {
-  const [count, setCount] = useState(0)
+  const { tasks, addTask, toggleTask, deleteTask, activeCount } = useTasks()
+  const [filter, setFilter] = useState('all')
+  const [inputValue, setInputValue] = useState('')
+
+  const filteredTasks = tasks.filter((task) => {
+    if (filter === 'active') return !task.completed
+    if (filter === 'completed') return task.completed
+    return true
+  })
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    if (addTask(inputValue)) {
+      setInputValue('')
+    }
+  }
+
+  const remainingLabel =
+    activeCount === 1 ? '1 task remaining' : `${activeCount} tasks remaining`
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
+    <main className="app">
+      <header className="app-header">
+        <h1>Task Manager</h1>
+        <p className="app-subtitle">Stay organized and get things done</p>
+      </header>
+
+      <section className="task-panel" aria-labelledby="task-form-heading">
+        <h2 id="task-form-heading" className="visually-hidden">
+          Add a new task
+        </h2>
+
+        <form className="task-form" onSubmit={handleSubmit}>
+          <label htmlFor="new-task" className="task-form-label">
+            New task
+          </label>
+          <div className="task-form-row">
+            <input
+              id="new-task"
+              type="text"
+              className="task-input"
+              value={inputValue}
+              onChange={(event) => setInputValue(event.target.value)}
+              placeholder="What needs to be done?"
+              autoComplete="off"
+            />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={!inputValue.trim()}
+            >
+              Add task
+            </button>
+          </div>
+        </form>
+
+        <div className="task-toolbar">
+          <p className="task-count" aria-live="polite">
+            {remainingLabel}
           </p>
+
+          <div
+            className="task-filters"
+            role="group"
+            aria-label="Filter tasks"
+          >
+            {FILTERS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                className={`btn btn-filter${filter === value ? ' btn-filter--active' : ''}`}
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
+        {filteredTasks.length > 0 ? (
+          <ul className="task-list" aria-label="Tasks">
+            {filteredTasks.map((task) => (
+              <li key={task.id} className="task-item">
+                <label className="task-checkbox-label">
+                  <input
+                    type="checkbox"
+                    className="task-checkbox"
+                    checked={task.completed}
+                    onChange={() => toggleTask(task.id)}
+                  />
+                  <span
+                    className={`task-text${task.completed ? ' task-text--completed' : ''}`}
+                  >
+                    {task.text}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-delete"
+                  aria-label={`Delete task: ${task.text}`}
+                  onClick={() => deleteTask(task.id)}
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
           </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
+        ) : (
+          <p className="task-empty" role="status">
+            {tasks.length === 0
+              ? 'No tasks yet. Add one above to get started.'
+              : `No ${filter} tasks.`}
+          </p>
+        )}
       </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
